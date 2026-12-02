@@ -13,6 +13,7 @@ import com.henryfll.auth.apps.domain.ApplicationClient;
 import com.henryfll.auth.apps.domain.ApplicationClientId;
 import com.henryfll.auth.apps.domain.ApplicationId;
 import com.henryfll.auth.apps.domain.ClientPlatform;
+import com.henryfll.auth.apps.domain.RefreshDelivery;
 import com.henryfll.auth.shared.error.ErrorCode;
 import com.henryfll.auth.shared.web.ErrorResponses;
 import io.swagger.v3.oas.annotations.Operation;
@@ -80,6 +81,7 @@ class AdminClientController {
                 request.clientId(),
                 request.name(),
                 request.platform(),
+                request.refreshDelivery(),
                 request.allowedOrigins(),
                 seconds(request.accessTokenTtlSeconds()),
                 seconds(request.refreshTokenTtlSeconds())));
@@ -118,6 +120,7 @@ class AdminClientController {
             new ApplicationClientId(clientId),
             new UpdateClientCommand(
                 request.name(),
+                request.refreshDelivery(),
                 request.allowedOrigins(),
                 seconds(request.accessTokenTtlSeconds()),
                 seconds(request.refreshTokenTtlSeconds()),
@@ -149,12 +152,18 @@ class AdminClientController {
       @Size(max = 100) String clientId,
       @NotBlank @Size(max = 100) String name,
       @NotNull ClientPlatform platform,
+      @Schema(
+              description =
+                  "COOKIE (solo mismo sitio) o BODY (cualquier dominio). Por defecto: COOKIE en"
+                      + " WEB y BODY en el resto")
+          RefreshDelivery refreshDelivery,
       @Size(max = 20) List<@NotBlank String> allowedOrigins,
       @Positive Integer accessTokenTtlSeconds,
       @Positive Integer refreshTokenTtlSeconds) {}
 
   record UpdateClientRequest(
       @Size(min = 1, max = 100) String name,
+      RefreshDelivery refreshDelivery,
       @Size(max = 20) List<@NotBlank String> allowedOrigins,
       @Positive Integer accessTokenTtlSeconds,
       @Positive Integer refreshTokenTtlSeconds,
@@ -167,6 +176,7 @@ class AdminClientController {
       @Schema(requiredMode = REQUIRED) String clientId,
       @Schema(requiredMode = REQUIRED) String name,
       @Schema(requiredMode = REQUIRED) ClientPlatform platform,
+      @Schema(requiredMode = REQUIRED) RefreshDelivery refreshDelivery,
       @Schema(requiredMode = REQUIRED) boolean confidential,
       @Schema(requiredMode = REQUIRED) List<String> allowedOrigins,
       @Schema(requiredMode = REQUIRED) long accessTokenTtlSeconds,
@@ -183,6 +193,7 @@ class AdminClientController {
           c.clientId(),
           c.name(),
           c.platform(),
+          c.refreshDelivery(),
           c.isConfidential(),
           c.allowedOrigins(),
           c.accessTokenTtl().toSeconds(),
