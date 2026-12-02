@@ -1,5 +1,7 @@
 package com.henryfll.auth.apps.infrastructure.web;
 
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
 import com.henryfll.auth.apps.application.port.in.ManageApplicationsUseCase;
 import com.henryfll.auth.apps.application.port.in.ManageApplicationsUseCase.CreateApplicationCommand;
 import com.henryfll.auth.apps.application.port.in.ManageApplicationsUseCase.UpdateApplicationCommand;
@@ -7,9 +9,14 @@ import com.henryfll.auth.apps.domain.ActivationStatus;
 import com.henryfll.auth.apps.domain.Application;
 import com.henryfll.auth.apps.domain.ApplicationId;
 import com.henryfll.auth.apps.domain.RoleId;
+import com.henryfll.auth.shared.error.ErrorCode;
 import com.henryfll.auth.shared.pagination.PageQuery;
+import com.henryfll.auth.shared.web.ErrorResponses;
 import com.henryfll.auth.shared.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -39,7 +46,16 @@ class AdminApplicationController {
   }
 
   @PostMapping
-  @Operation(summary = "Registrar una aplicación")
+  @ApiResponse(
+      responseCode = "201",
+      description = "Aplicación registrada",
+      headers =
+          @Header(
+              name = "Location",
+              description = "URL del recurso creado",
+              schema = @Schema(type = "string")))
+  @ErrorResponses({ErrorCode.APPLICATION_CODE_ALREADY_EXISTS})
+  @Operation(operationId = "createApplication", summary = "Registrar una aplicación")
   ResponseEntity<ApplicationResponse> create(@Valid @RequestBody CreateApplicationRequest request) {
     Application app =
         applications.create(
@@ -49,7 +65,7 @@ class AdminApplicationController {
   }
 
   @GetMapping
-  @Operation(summary = "Listar aplicaciones (paginado)")
+  @Operation(operationId = "listApplications", summary = "Listar aplicaciones (paginado)")
   PageResponse<ApplicationResponse> list(
       @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
     return PageResponse.from(
@@ -57,13 +73,21 @@ class AdminApplicationController {
   }
 
   @GetMapping("/{appId}")
-  @Operation(summary = "Obtener una aplicación")
+  @ErrorResponses({ErrorCode.APPLICATION_NOT_FOUND})
+  @Operation(operationId = "getApplication", summary = "Obtener una aplicación")
   ApplicationResponse get(@PathVariable UUID appId) {
     return ApplicationResponse.from(applications.get(new ApplicationId(appId)));
   }
 
   @PatchMapping("/{appId}")
+  @ErrorResponses({
+    ErrorCode.APPLICATION_NOT_FOUND,
+    ErrorCode.ROLE_NOT_FOUND,
+    ErrorCode.BUSINESS_RULE_VIOLATION,
+    ErrorCode.CONFLICT
+  })
   @Operation(
+      operationId = "updateApplication",
       summary = "Actualizar una aplicación",
       description = "Solo se modifican los campos enviados. El código no se puede cambiar.")
   ApplicationResponse update(
@@ -92,15 +116,15 @@ class AdminApplicationController {
       UUID defaultRoleId) {}
 
   record ApplicationResponse(
-      UUID id,
-      String code,
-      String name,
-      String description,
-      ActivationStatus status,
-      boolean selfRegistration,
-      UUID defaultRoleId,
-      Instant createdAt,
-      Instant updatedAt) {
+      @Schema(requiredMode = REQUIRED) UUID id,
+      @Schema(requiredMode = REQUIRED) String code,
+      @Schema(requiredMode = REQUIRED) String name,
+      @Schema(requiredMode = REQUIRED, nullable = true) String description,
+      @Schema(requiredMode = REQUIRED) ActivationStatus status,
+      @Schema(requiredMode = REQUIRED) boolean selfRegistration,
+      @Schema(requiredMode = REQUIRED, nullable = true) UUID defaultRoleId,
+      @Schema(requiredMode = REQUIRED) Instant createdAt,
+      @Schema(requiredMode = REQUIRED) Instant updatedAt) {
 
     static ApplicationResponse from(Application app) {
       return new ApplicationResponse(

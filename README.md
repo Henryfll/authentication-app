@@ -4,6 +4,7 @@ Servicio centralizado de autenticación y control de acceso a aplicaciones.
 
 - **Stack:** Java 25 · Spring Boot 4.0 · Maven · PostgreSQL 17 · Flyway
 - **Arquitectura:** hexagonal, por módulos (`user`, `apps`, `access`, `auth`). Detalle en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Frontend:** requisitos y contrato de integración en [docs/FRONTEND_REQUIREMENTS.md](docs/FRONTEND_REQUIREMENTS.md).
 
 ## Requisitos
 
@@ -85,6 +86,18 @@ El login también abre una sesión y entrega un refresh token. Cómo se entrega 
 Cada refresh token sirve una sola vez. Si se reutiliza, se cierra la sesión completa. Para cerrar sesión se usa `POST /api/v1/auth/logout` (la sesión actual) o `/logout-all` (todas), y `GET /api/v1/users/me/sessions` lista los dispositivos con sesión abierta.
 
 El usuario cambia su contraseña con `PUT /api/v1/users/me/password` (`currentPassword`, `newPassword`), y un administrador puede restablecerla con `PUT /api/v1/admin/users/{id}/password`. Los eventos de seguridad se consultan en `GET /api/v1/admin/audit-events` (permiso `audit:read`).
+
+## Despliegue
+
+El servicio se despliega como una imagen de contenedor más PostgreSQL:
+
+```bash
+cp .env.example .env        # completar los valores
+docker build -t authentication-app:latest .
+docker compose -f compose.prod.yaml up -d
+```
+
+La guía completa (configuración obligatoria, clave de firma, primer administrador, proxy inverso y TLS, copias de seguridad y lista de comprobación) está en [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `scripts/smoke-test.sh` verifica una imagen de extremo a extremo.
 
 ## Flujo de trabajo
 
