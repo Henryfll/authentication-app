@@ -5,6 +5,7 @@ import com.henryfll.auth.apps.domain.ApplicationClient;
 import com.henryfll.auth.apps.domain.ApplicationClientId;
 import com.henryfll.auth.apps.domain.ApplicationId;
 import com.henryfll.auth.apps.domain.ClientPlatform;
+import com.henryfll.auth.apps.domain.RefreshDelivery;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -43,12 +44,14 @@ public interface ManageClientsUseCase {
       String clientId,
       String name,
       ClientPlatform platform,
+      RefreshDelivery refreshDelivery,
       List<String> allowedOrigins,
       Duration accessTokenTtl,
       Duration refreshTokenTtl) {}
 
   record UpdateClientCommand(
       String name,
+      RefreshDelivery refreshDelivery,
       List<String> allowedOrigins,
       Duration accessTokenTtl,
       Duration refreshTokenTtl,

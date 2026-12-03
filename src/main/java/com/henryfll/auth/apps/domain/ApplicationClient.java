@@ -37,6 +37,7 @@ public final class ApplicationClient {
   private final String clientId;
   private String name;
   private final ClientPlatform platform;
+  private RefreshDelivery refreshDelivery;
   private String secretHash;
   private List<String> allowedOrigins;
   private Duration accessTokenTtl;
@@ -51,6 +52,7 @@ public final class ApplicationClient {
       String clientId,
       String name,
       ClientPlatform platform,
+      RefreshDelivery refreshDelivery,
       String secretHash,
       List<String> allowedOrigins,
       Duration accessTokenTtl,
@@ -73,6 +75,7 @@ public final class ApplicationClient {
           ErrorCode.INVALID_CLIENT_CONFIGURATION,
           "Only SERVICE clients are confidential and have a secret");
     }
+    this.refreshDelivery = checkDelivery(platform, refreshDelivery);
     this.secretHash = secretHash;
     this.allowedOrigins = normalizeOrigins(platform, allowedOrigins);
     this.accessTokenTtl =
@@ -99,6 +102,33 @@ public final class ApplicationClient {
       Duration accessTokenTtl,
       Duration refreshTokenTtl,
       Instant now) {
+    return create(
+        applicationId,
+        clientId,
+        name,
+        platform,
+        null,
+        secretHash,
+        allowedOrigins,
+        accessTokenTtl,
+        refreshTokenTtl,
+        now);
+  }
+
+  /**
+   * @param refreshDelivery {@code null} para usar el valor por defecto de la plataforma.
+   */
+  public static ApplicationClient create(
+      ApplicationId applicationId,
+      String clientId,
+      String name,
+      ClientPlatform platform,
+      RefreshDelivery refreshDelivery,
+      String secretHash,
+      List<String> allowedOrigins,
+      Duration accessTokenTtl,
+      Duration refreshTokenTtl,
+      Instant now) {
     Objects.requireNonNull(platform, "platform");
     return new ApplicationClient(
         ApplicationClientId.newId(),
@@ -106,6 +136,7 @@ public final class ApplicationClient {
         clientId,
         name,
         platform,
+        refreshDelivery,
         secretHash,
         allowedOrigins,
         accessTokenTtl != null ? accessTokenTtl : DEFAULT_ACCESS_TOKEN_TTL,
@@ -121,6 +152,7 @@ public final class ApplicationClient {
       String clientId,
       String name,
       ClientPlatform platform,
+      RefreshDelivery refreshDelivery,
       String secretHash,
       List<String> allowedOrigins,
       Duration accessTokenTtl,
@@ -134,6 +166,7 @@ public final class ApplicationClient {
         clientId,
         name,
         platform,
+        refreshDelivery,
         secretHash,
         allowedOrigins,
         accessTokenTtl,
@@ -150,6 +183,12 @@ public final class ApplicationClient {
 
   public void changeAllowedOrigins(List<String> origins, Instant now) {
     this.allowedOrigins = normalizeOrigins(platform, origins);
+    this.updatedAt = now;
+  }
+
+  /** Las sesiones abiertas con el modo anterior tendrán que iniciar sesión de nuevo. */
+  public void changeRefreshDelivery(RefreshDelivery delivery, Instant now) {
+    this.refreshDelivery = checkDelivery(platform, delivery);
     this.updatedAt = now;
   }
 
@@ -185,6 +224,16 @@ public final class ApplicationClient {
 
   public boolean isActive() {
     return status == ActivationStatus.ACTIVE;
+  }
+
+  private static RefreshDelivery checkDelivery(ClientPlatform platform, RefreshDelivery delivery) {
+    RefreshDelivery effective = delivery != null ? delivery : RefreshDelivery.defaultFor(platform);
+    if (effective == RefreshDelivery.COOKIE && platform != ClientPlatform.WEB) {
+      throw new BusinessRuleException(
+          ErrorCode.INVALID_CLIENT_CONFIGURATION,
+          "Only WEB clients can receive the refresh token in a cookie");
+    }
+    return effective;
   }
 
   private static Duration defaultRefreshTtl(ClientPlatform platform) {
@@ -268,6 +317,10 @@ public final class ApplicationClient {
 
   public ClientPlatform platform() {
     return platform;
+  }
+
+  public RefreshDelivery refreshDelivery() {
+    return refreshDelivery;
   }
 
   public String secretHash() {

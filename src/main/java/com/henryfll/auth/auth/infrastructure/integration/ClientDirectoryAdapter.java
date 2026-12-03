@@ -5,6 +5,7 @@ import com.henryfll.auth.apps.application.port.in.ManageClientsUseCase;
 import com.henryfll.auth.apps.domain.Application;
 import com.henryfll.auth.apps.domain.ApplicationClient;
 import com.henryfll.auth.apps.domain.ApplicationClientId;
+import com.henryfll.auth.apps.domain.RefreshDelivery;
 import com.henryfll.auth.auth.application.port.out.ClientDirectory;
 import com.henryfll.auth.auth.domain.LoginClient;
 import java.util.Optional;
@@ -40,6 +41,7 @@ class ClientDirectoryAdapter implements ClientDirectory {
         app.id().value(),
         app.code().value(),
         client.platform().name(),
+        client.refreshDelivery() == RefreshDelivery.COOKIE,
         client.isConfidential(),
         client.isActive() && app.isActive(),
         client.accessTokenTtl(),

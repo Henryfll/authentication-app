@@ -10,6 +10,7 @@ import java.util.UUID;
  * @param id identificador interno del cliente.
  * @param clientId identificador público ({@code client_id}).
  * @param active {@code true} solo si el cliente y su aplicación están activos.
+ * @param refreshInCookie {@code true} si el refresh token viaja en cookie; si no, en el body.
  * @param allowedOrigins orígenes permitidos (solo clientes {@code WEB}).
  */
 public record LoginClient(
@@ -18,6 +19,7 @@ public record LoginClient(
     UUID applicationId,
     String applicationCode,
     String platform,
+    boolean refreshInCookie,
     boolean confidential,
     boolean active,
     Duration accessTokenTtl,
@@ -30,8 +32,12 @@ public record LoginClient(
     allowedOrigins = allowedOrigins == null ? List.of() : List.copyOf(allowedOrigins);
   }
 
-  /** Los clientes web reciben el refresh token en una cookie HttpOnly, no en el body. */
+  /** Si el cliente recibe el refresh token en una cookie HttpOnly (y no en el body). */
   public boolean usesRefreshCookie() {
+    return refreshInCookie;
+  }
+
+  public boolean isWeb() {
     return WEB.equals(platform);
   }
 }

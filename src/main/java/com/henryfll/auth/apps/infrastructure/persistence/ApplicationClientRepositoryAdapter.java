@@ -6,6 +6,7 @@ import com.henryfll.auth.apps.domain.ApplicationClient;
 import com.henryfll.auth.apps.domain.ApplicationClientId;
 import com.henryfll.auth.apps.domain.ApplicationId;
 import com.henryfll.auth.apps.domain.ClientPlatform;
+import com.henryfll.auth.apps.domain.RefreshDelivery;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +32,7 @@ class ApplicationClientRepositoryAdapter implements ApplicationClientRepository 
     e.clientId = client.clientId();
     e.name = client.name();
     e.platform = client.platform().name();
+    e.refreshDelivery = client.refreshDelivery().name();
     e.confidential = client.isConfidential();
     e.clientSecretHash = client.secretHash();
     e.allowedOrigins = new ArrayList<>(client.allowedOrigins());
@@ -78,6 +80,7 @@ class ApplicationClientRepositoryAdapter implements ApplicationClientRepository 
         e.clientId,
         e.name,
         ClientPlatform.valueOf(e.platform),
+        RefreshDelivery.valueOf(e.refreshDelivery),
         e.clientSecretHash,
         e.allowedOrigins == null ? List.of() : List.copyOf(e.allowedOrigins),
         Duration.ofSeconds(e.accessTokenTtlSeconds),

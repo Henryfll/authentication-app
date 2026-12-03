@@ -114,13 +114,22 @@ curl -s -X POST $BASE/api/v1/admin/applications/$APP/roles -H "$AUTH" -H 'Conten
 
 La respuesta al crear el cliente incluye su `clientId`, que es el valor que enviará el frontend en la cabecera `X-Client-Id`. Los orígenes de `allowedOrigins` son los únicos que podrán llamar a la API desde un navegador (CORS).
 
-Para que un frontend web pueda usar la cookie del refresh token, el frontend y esta API deben servirse bajo el **mismo sitio** (por ejemplo `erp.example.com` y `auth.example.com`), porque la cookie es `SameSite=Strict`.
+El campo `refreshDelivery` del cliente decide cómo viaja el refresh token:
+
+- `COOKIE` (por defecto en `WEB`): cookie `SameSite=Strict`. El frontend y esta API deben servirse bajo el **mismo sitio** (por ejemplo `erp.example.com` y `auth.example.com`).
+- `BODY`: el refresh token va en el cuerpo de las respuestas y de `/auth/refresh`. Permite autenticar frontends en **cualquier dominio**; basta con registrar su origen en `allowedOrigins`. El frontend es responsable de guardarlo (idealmente en el backend de su aplicación).
+
+```bash
+curl -X POST "$AUTH_URL/api/v1/admin/applications/$APP_ID/clients" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"Web","platform":"WEB","refreshDelivery":"BODY","allowedOrigins":["https://otra-empresa.com"]}'
+```
 
 ## Proxy inverso y TLS
 
 La aplicación habla HTTP en el puerto 8080. **Pon un proxy inverso con TLS delante** (nginx, Caddy, un balanceador de la nube o un Ingress) y no expongas el puerto 8080 a Internet.
 
-- **TLS es obligatorio:** la cookie del refresh token lleva el atributo `Secure`, que los navegadores solo aceptan sobre HTTPS.
+- **TLS es obligatorio:** la cookie del refresh token (clientes `COOKIE`) lleva el atributo `Secure`, que los navegadores solo aceptan sobre HTTPS, y el refresh token en el body no debe viajar en claro.
 - **El proxy debe enviar** `X-Forwarded-For` y `X-Forwarded-Proto`. Con `FORWARD_HEADERS_STRATEGY=native` (el valor por defecto en producción), la aplicación solo hace caso a esas cabeceras si la petición llega **desde un proxy de confianza**, que por defecto son las direcciones de redes privadas. Así, un cliente externo no puede falsificar su IP.
   - Si tu proxy tiene una IP pública, o está fuera de los rangos privados, indícalo con `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES` (expresión regular de IPs).
   - Con `FORWARD_HEADERS_STRATEGY=none` se ignoran estas cabeceras.
