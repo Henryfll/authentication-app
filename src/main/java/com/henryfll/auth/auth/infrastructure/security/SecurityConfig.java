@@ -8,6 +8,7 @@ import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -49,7 +50,30 @@ class SecurityConfig {
     return new ClientOriginsCorsConfigurationSource(clients, cacheTtl, clock);
   }
 
+  /**
+   * Documentación (Swagger UI y contrato OpenAPI). Necesita una CSP que deje cargar sus propios
+   * scripts y estilos; con la CSP estricta de la API el navegador la dejaría en blanco. Solo aplica
+   * a estas rutas, que además no existen en producción salvo que se habilite OpenAPI.
+   */
   @Bean
+  @Order(1)
+  SecurityFilterChain docsSecurityFilterChain(HttpSecurity http) throws Exception {
+    http.securityMatcher("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**")
+        .csrf(AbstractHttpConfigurer::disable)
+        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .headers(h ->
+            h.referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))
+                .contentSecurityPolicy(csp ->
+                    csp.policyDirectives(
+                        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                            + "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
+                            + "frame-ancestors 'none'")))
+        .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+    return http.build();
+  }
+
+  @Bean
+  @Order(2)
   SecurityFilterChain apiSecurityFilterChain(
       HttpSecurity http, JwtDecoder jwtDecoder, ClientOriginsCorsConfigurationSource cors)
       throws Exception {
