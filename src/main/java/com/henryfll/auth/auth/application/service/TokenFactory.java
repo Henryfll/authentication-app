@@ -57,7 +57,7 @@ class TokenFactory {
             refreshValue,
             refreshExpiresAt,
             authorization.applicationCode(),
-            client.platform(),
+            client.usesRefreshCookie(),
             session.id()),
         refreshToken.id());
   }

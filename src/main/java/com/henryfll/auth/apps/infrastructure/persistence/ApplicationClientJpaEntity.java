@@ -29,6 +29,9 @@ class ApplicationClientJpaEntity {
   @Column(nullable = false, updatable = false, length = 20)
   String platform;
 
+  @Column(name = "refresh_delivery", nullable = false, length = 10)
+  String refreshDelivery;
+
   @Column(nullable = false)
   boolean confidential;
 

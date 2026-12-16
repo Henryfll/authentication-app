@@ -8,8 +8,8 @@ import java.util.UUID;
  *
  * @param refreshToken valor en claro del refresh token. Solo se conoce en este momento: en base de
  *     datos se guarda su hash.
- * @param platform plataforma del cliente; decide si el refresh token viaja en cookie (WEB) o en el
- *     body (MOBILE).
+ * @param usesRefreshCookie {@code true} si el refresh token viaja en cookie HttpOnly; si no, en el
+ *     body.
  */
 public record AuthTokens(
     String accessToken,
@@ -18,12 +18,8 @@ public record AuthTokens(
     String refreshToken,
     Instant refreshTokenExpiresAt,
     String applicationCode,
-    String platform,
+    boolean usesRefreshCookie,
     UUID sessionId) {
-
-  public boolean usesRefreshCookie() {
-    return "WEB".equals(platform);
-  }
 
   @Override
   public String toString() {

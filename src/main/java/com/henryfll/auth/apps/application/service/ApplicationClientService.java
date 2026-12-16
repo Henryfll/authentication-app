@@ -69,6 +69,7 @@ class ApplicationClientService implements ManageClientsUseCase {
             clientId,
             command.name(),
             command.platform(),
+            command.refreshDelivery(),
             plainSecret == null ? null : secretHasher.hash(plainSecret),
             command.allowedOrigins(),
             command.accessTokenTtl(),
@@ -86,6 +87,9 @@ class ApplicationClientService implements ManageClientsUseCase {
     Instant now = clock.instant();
     if (command.name() != null) {
       client.rename(command.name(), now);
+    }
+    if (command.refreshDelivery() != null) {
+      client.changeRefreshDelivery(command.refreshDelivery(), now);
     }
     if (command.allowedOrigins() != null) {
       client.changeAllowedOrigins(command.allowedOrigins(), now);

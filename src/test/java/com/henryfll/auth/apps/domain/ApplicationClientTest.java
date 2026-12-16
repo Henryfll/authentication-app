@@ -37,6 +37,36 @@ class ApplicationClientTest {
   }
 
   @Test
+  void refreshDeliveryDefaultsToCookieForWebAndBodyForTheRest() {
+    assertThat(web(List.of()).refreshDelivery()).isEqualTo(RefreshDelivery.COOKIE);
+    ApplicationClient mobile =
+        ApplicationClient.create(
+            APP, "erp-android", "ERP Android", ClientPlatform.MOBILE, null, null, null, null, NOW);
+    assertThat(mobile.refreshDelivery()).isEqualTo(RefreshDelivery.BODY);
+  }
+
+  @Test
+  void webClientsCanSwitchToBodyDeliveryButOthersCannotUseCookies() {
+    ApplicationClient client = web(List.of());
+    client.changeRefreshDelivery(RefreshDelivery.BODY, NOW);
+    assertThat(client.refreshDelivery()).isEqualTo(RefreshDelivery.BODY);
+
+    assertThatThrownBy(() ->
+            ApplicationClient.create(
+                APP,
+                "erp-android",
+                "ERP",
+                ClientPlatform.MOBILE,
+                RefreshDelivery.COOKIE,
+                null,
+                null,
+                null,
+                null,
+                NOW))
+        .isInstanceOf(BusinessRuleException.class);
+  }
+
+  @Test
   void normalizesAndDeduplicatesOrigins() {
     ApplicationClient client =
         web(List.of("https://App.Example.com", "https://app.example.com", "http://localhost:4200"));

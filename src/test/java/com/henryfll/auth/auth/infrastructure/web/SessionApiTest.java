@@ -237,6 +237,74 @@ class SessionApiTest extends IntegrationTest {
   }
 
   @Test
+  void webClientsCanReceiveTheRefreshTokenInTheBodyToWorkFromAnyDomain() throws Exception {
+    String crossSiteOrigin = "https://totally-other-site.example.org";
+    String bodyWebClient =
+        read(
+            admin(
+                post(ADMIN + "/applications/" + appId + "/clients"),
+                ("{\"name\": \"Web cross-site\", \"platform\": \"WEB\","
+                        + " \"refreshDelivery\": \"BODY\", \"allowedOrigins\": [\"%s\"]}")
+                    .formatted(crossSiteOrigin)),
+            "$.clientId");
+
+    MvcResult login =
+        anonymous
+            .perform(
+                post(AUTH + "/login")
+                    .header("X-Client-Id", bodyWebClient)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"email\": \"%s\", \"password\": \"%s\"}".formatted(email, PASSWORD)))
+            .andExpect(status().isOk())
+            .andReturn();
+    assertThat(login.getResponse().getHeader(HttpHeaders.SET_COOKIE)).isNull();
+    String token = json(login, "$.refreshToken");
+
+    MvcResult refreshed =
+        anonymous
+            .perform(
+                post(AUTH + "/refresh")
+                    .header("X-Client-Id", bodyWebClient)
+                    .header(HttpHeaders.ORIGIN, crossSiteOrigin)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"refreshToken\": \"%s\"}".formatted(token)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.refreshToken").exists())
+            .andReturn();
+    String next = json(refreshed, "$.refreshToken");
+    assertThat(next).isNotEqualTo(token);
+
+    // El origen sigue validándose aunque no haya cookie.
+    anonymous
+        .perform(
+            post(AUTH + "/refresh")
+                .header("X-Client-Id", bodyWebClient)
+                .header(HttpHeaders.ORIGIN, "https://evil.example.com")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"refreshToken\": \"%s\"}".formatted(next)))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("AUTH_INVALID_CLIENT"));
+
+    // Con entrega por body no se acepta la cookie.
+    anonymous
+        .perform(
+            post(AUTH + "/refresh")
+                .header("X-Client-Id", bodyWebClient)
+                .cookie(new Cookie(COOKIE, next)))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"));
+  }
+
+  @Test
+  void onlyWebClientsCanUseTheCookie() throws Exception {
+    admin(
+            post(ADMIN + "/applications/" + appId + "/clients"),
+            "{\"name\": \"Bad\", \"platform\": \"MOBILE\", \"refreshDelivery\": \"COOKIE\"}")
+        .andExpect(status().is4xxClientError());
+  }
+
+  @Test
   void expiredRefreshTokensAreRejected() throws Exception {
     MvcResult login = login(mobileClient, "Pixel 9");
     jdbc.update(

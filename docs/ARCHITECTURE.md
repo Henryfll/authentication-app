@@ -324,12 +324,12 @@ Un acceso que caduca por su vigencia no genera evento: lo detecta el siguiente r
 |---|---|---|
 | Identificación | Header `X-Client-Id` | Header `X-Client-Id` |
 | Access token | En el body de la respuesta, guardado en memoria | En el body de la respuesta |
-| Refresh token | Cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` (**no** se devuelve en el body) | En el body, guardado en Keychain o Keystore |
-| Envío del refresh token | Automático por la cookie | Body `{ "refreshToken": "…" }` |
-| CSRF | Cookie `SameSite=Strict` + validación de `Origin` contra `allowed_origins` | No aplica |
+| Refresh token | Según `refreshDelivery` del cliente: `COOKIE` (por defecto en `WEB`): cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, **no** se devuelve en el body, solo mismo sitio · `BODY`: en el body, válido desde **cualquier dominio** | En el body (`BODY`), guardado en Keychain o Keystore |
+| Envío del refresh token | `COOKIE`: automático · `BODY`: Body `{ "refreshToken": "…" }` | Body `{ "refreshToken": "…" }` |
+| CSRF | `COOKIE`: `SameSite=Strict` + validación de `Origin` contra `allowed_origins` · `BODY`: no hay credencial automática; el `Origin` se sigue validando | No aplica |
 | Duración del refresh token | 7 días (por defecto) | Configurable, p. ej. 30 días |
 
-El comportamiento lo decide la **plataforma del cliente registrado**, no un parámetro que envíe el llamante, así que no se puede forzar el modo móvil desde un navegador.
+El comportamiento lo decide el **cliente registrado** (`platform` y `refreshDelivery`), no un parámetro que envíe el llamante, así que no se puede forzar el modo móvil desde un navegador.
 
 ### 6.4 Flujo de login
 

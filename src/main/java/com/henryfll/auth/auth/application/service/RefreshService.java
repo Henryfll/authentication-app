@@ -138,8 +138,8 @@ class RefreshService implements RefreshUseCase {
   }
 
   /**
-   * Los clientes web deben enviar el token en la cookie HttpOnly (nunca en el body, donde sería
-   * accesible a JavaScript) y desde un origen permitido; los móviles, en el body.
+   * Cada cliente usa el transporte con el que se registró: cookie HttpOnly o body (nunca ambos).
+   * Los clientes web, además, deben llamar desde un origen permitido.
    */
   private static void checkTransport(LoginClient client, RefreshCommand command) {
     if (client.usesRefreshCookie() != command.fromCookie()) {
@@ -149,7 +149,7 @@ class RefreshService implements RefreshUseCase {
               ? "Web clients must send the refresh token cookie"
               : "Mobile clients must send the refresh token in the request body");
     }
-    if (client.usesRefreshCookie()
+    if (client.isWeb()
         && command.origin() != null
         && !client.allowedOrigins().contains(command.origin().toLowerCase(Locale.ROOT))) {
       throw new DomainException(
